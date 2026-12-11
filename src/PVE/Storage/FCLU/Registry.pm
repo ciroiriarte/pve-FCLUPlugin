@@ -45,6 +45,13 @@ sub new {
     my ($class, %opts) = @_;
 
     croak "storeid is required" unless $opts{storeid};
+    # The storeid names the registry file. Apply the PVE storage-ID rule
+    # (PVE::JSONSchema::parse_id) so a reference passed by mistake (it would
+    # stringify to "HASH(0x...)") or a path component never becomes a file
+    # under /etc/pve/priv/fclu.
+    croak "invalid storeid '$opts{storeid}'"
+        if ref $opts{storeid}
+        || $opts{storeid} !~ m/^[a-z][a-z0-9\-\_\.]*[a-z0-9]\z/i;
 
     return bless {
         storeid      => $opts{storeid},

@@ -21,6 +21,21 @@ sub mk {
         storeid => $o{storeid} // 'test', base_dir => $o{base_dir} );
 }
 
+subtest 'storeid must be a valid PVE storage ID' => sub {
+    my $dir = tempdir( CLEANUP => 1 );
+    for my $bad ( {}, [], 'x', '../etc', 'a/b', 'HASH(0x1234)', 'store-', '1store' ) {
+        my $label = ref $bad ? ref($bad) . ' ref' : "'$bad'";
+        eval { PVE::Storage::FCLU::Registry->new( storeid => $bad, base_dir => $dir ) };
+        like( $@, qr/invalid storeid/, "$label rejected" );
+    }
+    for my $ok (qw(test e590h-test store_probe s1 a.b)) {
+        my $r = eval { PVE::Storage::FCLU::Registry->new( storeid => $ok, base_dir => $dir ) };
+        ok( $r, "'$ok' accepted" ) or diag $@;
+    }
+    opendir( my $dh, $dir ) or die $!;
+    is_deeply( [ grep { !/^\.\.?$/ } readdir $dh ], [], 'no file created for any id' );
+};
+
 subtest 'empty/missing registry loads as {}' => sub {
     my $r = mk( base_dir => tempdir( CLEANUP => 1 ) );
     is_deeply( $r->load, {}, 'missing registry => {}' );
